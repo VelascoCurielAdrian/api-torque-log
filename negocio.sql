@@ -1,127 +1,138 @@
 -- ============================================================================
--- 1. USUARIOS (Opcional al inicio, pero deja la base lista para crecer)
+-- 1. USUARIOS
 -- ============================================================================
 
-CREATE TABLE users (
+CREATE TABLE usuarios (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    full_name VARCHAR(120) NOT NULL,
-    email VARCHAR(150) UNIQUE NOT NULL,
-    password_hash TEXT NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    nombre_completo VARCHAR(120) NOT NULL,
+    correo VARCHAR(150) UNIQUE NOT NULL,
+    hash_contrasena TEXT NOT NULL,
+    creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    actualizado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- ============================================================================
 -- 2. VEHÍCULOS
 -- ============================================================================
-CREATE TABLE vehicles (
+
+CREATE TABLE vehiculos (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    user_id BIGINT REFERENCES users(id) ON DELETE CASCADE,
-    alias VARCHAR(80),                          -- Ej: "La Ranger", "Carro diario"
-    make VARCHAR(60) NOT NULL,                  -- Marca: Ford, Nissan, etc.
-    model VARCHAR(60) NOT NULL,                 -- Modelo: Ranger, Versa, etc.
-    year SMALLINT NOT NULL,
-    engine_spec VARCHAR(100),                   -- Ej: "2.3L 4 Cil Duratec"
-    transmission VARCHAR(40),                   -- Ej: "Automática", "Estándar 5 vel"
-    vin VARCHAR(30),                            -- Número de serie (útil en refaccionarias)
-    license_plate VARCHAR(20),
-    odometer_unit VARCHAR(5) NOT NULL DEFAULT 'km' CHECK (odometer_unit IN ('km', 'mi')),
-    current_odometer INTEGER NOT NULL DEFAULT 0 CHECK (current_odometer >= 0),
-    is_active BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    usuario_id BIGINT REFERENCES usuarios(id) ON DELETE CASCADE,
+    alias VARCHAR(80),                          -- Ejemplo: "La Ranger", "Vehículo diario"
+    marca VARCHAR(60) NOT NULL,                 -- Ejemplo: Ford, Nissan, etc.
+    modelo VARCHAR(60) NOT NULL,                -- Ejemplo: Ranger, Versa, etc.
+    anio SMALLINT NOT NULL,
+    especificacion_motor VARCHAR(100),          -- Ejemplo: "2.3 L 4 cilindros Duratec"
+    transmision VARCHAR(40),                    -- Ejemplo: "Automática", "Estándar de 5 velocidades"
+    vin VARCHAR(30),                            -- Número de serie
+    placa VARCHAR(20),
+    unidad_odometro VARCHAR(5) NOT NULL DEFAULT 'km' CHECK (unidad_odometro IN ('km', 'mi')),
+    odometro_actual INTEGER NOT NULL DEFAULT 0 CHECK (odometro_actual >= 0),
+    activo BOOLEAN NOT NULL DEFAULT TRUE,
+    creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    actualizado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- ============================================================================
--- 3. HISTORIAL DE LECTURAS DE ODÓMETRO
--- Permite calcular promedio de km/semana y proyectar fechas próximas
+-- 3. HISTORIAL DE LECTURAS DEL ODÓMETRO
+-- Permite calcular el promedio semanal de kilómetros y proyectar fechas futuras
 -- ============================================================================
-CREATE TABLE odometer_logs (
+
+CREATE TABLE lecturas_odometro (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    vehicle_id BIGINT NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE,
-    reading INTEGER NOT NULL CHECK (reading >= 0),
-    recorded_at DATE NOT NULL DEFAULT CURRENT_DATE,
-    notes VARCHAR(255),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    vehiculo_id BIGINT NOT NULL REFERENCES vehiculos(id) ON DELETE CASCADE,
+    lectura INTEGER NOT NULL CHECK (lectura >= 0),
+    registrada_el DATE NOT NULL DEFAULT CURRENT_DATE,
+    notas VARCHAR(255),
+    creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_odometer_logs_vehicle_date ON odometer_logs(vehicle_id, recorded_at DESC);
+CREATE INDEX idx_lecturas_odometro_vehiculo_fecha ON lecturas_odometro (vehiculo_id, registrada_el DESC);
 
 -- ============================================================================
--- 4. CATÁLOGO DE SISTEMAS / CATEGORÍAS
+-- 4. CATÁLOGO DE SISTEMAS Y CATEGORÍAS
 -- ============================================================================
-CREATE TABLE maintenance_categories (
+
+CREATE TABLE categorias_mantenimiento (
     id SMALLINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    name VARCHAR(60) UNIQUE NOT NULL,           -- Motor, Transmisión, Frenos, Suspensión, Eléctrico, Llantas
-    icon_name VARCHAR(40)
+    nombre VARCHAR(60) UNIQUE NOT NULL,
+    nombre_icono VARCHAR(40)
 );
 
 -- ============================================================================
--- 5. REGLAS DE MANTENIMIENTO PREVENTIVO (El motor de alertas)
+-- 5. REGLAS DE MANTENIMIENTO PREVENTIVO
+-- Motor de generación de alertas
 -- ============================================================================
-CREATE TABLE maintenance_rules (
+
+CREATE TABLE reglas_mantenimiento (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    vehicle_id BIGINT NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE,
-    category_id SMALLINT REFERENCES maintenance_categories(id),
-    task_name VARCHAR(120) NOT NULL,            -- Ej: "Cambio de aceite y filtro"
-    description TEXT,
-    
-    -- Tipo de regla: cíclica (cada X km/meses) o única (ej. asentamiento a los 1,000 km)
-    rule_type VARCHAR(15) NOT NULL DEFAULT 'RECURRING' CHECK (rule_type IN ('RECURRING', 'ONE_TIME')),
-    
-    -- Intervalos para reglas cíclicas
-    interval_distance INTEGER CHECK (interval_distance > 0), -- Ej: 5000
-    interval_months SMALLINT CHECK (interval_months > 0),    -- Ej: 6
-    
-    -- Umbral de aviso amarillo antes de vencer
-    warning_distance INTEGER NOT NULL DEFAULT 1000,          -- Avisar 1,000 km antes
-    warning_days SMALLINT NOT NULL DEFAULT 30,               -- Avisar 30 días antes
-    
-    -- Control del último servicio o meta única
-    last_service_odometer INTEGER,
-    last_service_date DATE,
-    target_odometer INTEGER,                    -- Usado si rule_type = 'ONE_TIME'
-    target_date DATE,                           -- Usado si rule_type = 'ONE_TIME'
-    
-    priority VARCHAR(15) NOT NULL DEFAULT 'NORMAL' CHECK (priority IN ('LOW', 'NORMAL', 'CRITICAL')),
-    is_active BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    vehiculo_id BIGINT NOT NULL REFERENCES vehiculos(id) ON DELETE CASCADE,
+    categoria_id SMALLINT REFERENCES categorias_mantenimiento(id),
+    nombre_tarea VARCHAR(120) NOT NULL,
+    descripcion TEXT,
+
+    -- Tipo de regla: recurrente (cada cierta distancia o cantidad de meses)
+    -- o única (por ejemplo, asentamiento inicial a los 1,000 km)
+    tipo_regla VARCHAR(15) NOT NULL DEFAULT 'RECURRENTE' CHECK (tipo_regla IN ('RECURRENTE', 'UNICA')),
+
+    -- Intervalos para reglas recurrentes
+    intervalo_distancia INTEGER CHECK (intervalo_distancia > 0),
+    intervalo_meses SMALLINT CHECK (intervalo_meses > 0),
+
+    -- Umbral de aviso previo al vencimiento
+    distancia_aviso INTEGER NOT NULL DEFAULT 1000,
+    dias_aviso SMALLINT NOT NULL DEFAULT 30,
+
+    -- Control del último servicio o objetivo único
+    ultimo_servicio_odometro INTEGER,
+    ultima_fecha_servicio DATE,
+    odometro_objetivo INTEGER,
+    fecha_objetivo DATE,
+
+    prioridad VARCHAR(15) NOT NULL DEFAULT 'NORMAL'
+        CHECK (prioridad IN ('BAJA', 'NORMAL', 'CRITICA')),
+    activo BOOLEAN NOT NULL DEFAULT TRUE,
+    creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    actualizado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_maintenance_rules_vehicle ON maintenance_rules(vehicle_id) WHERE is_active = TRUE;
+CREATE INDEX idx_reglas_mantenimiento_vehiculo
+    ON reglas_mantenimiento (vehiculo_id)
+    WHERE activo = TRUE;
 
 -- ============================================================================
 -- 6. BITÁCORA DE SERVICIOS Y REPARACIONES REALIZADAS
 -- ============================================================================
-CREATE TABLE service_logs (
+
+CREATE TABLE registros_servicio (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    vehicle_id BIGINT NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE,
-    rule_id BIGINT REFERENCES maintenance_rules(id) ON DELETE SET NULL, -- Opcional si fue reparación imprevista
-    category_id SMALLINT REFERENCES maintenance_categories(id),
-    title VARCHAR(150) NOT NULL,
-    odometer_at_service INTEGER NOT NULL CHECK (odometer_at_service >= 0),
-    service_date DATE NOT NULL DEFAULT CURRENT_DATE,
-    performed_by VARCHAR(20) NOT NULL DEFAULT 'DIY' CHECK (performed_by IN ('DIY', 'WORKSHOP')),
-    workshop_name VARCHAR(120),
-    parts_used TEXT,                            -- Ej: "Aceite mineral 10W-30, Filtro Fram PH3614"
-    parts_cost NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
-    labor_cost NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
-    total_cost NUMERIC(10, 2) GENERATED ALWAYS AS (parts_cost + labor_cost) STORED,
-    notes TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    vehiculo_id BIGINT NOT NULL REFERENCES vehiculos(id) ON DELETE CASCADE,
+    regla_id BIGINT REFERENCES reglas_mantenimiento(id) ON DELETE SET NULL,
+    categoria_id SMALLINT REFERENCES categorias_mantenimiento(id),
+    titulo VARCHAR(150) NOT NULL,
+    odometro_en_servicio INTEGER NOT NULL CHECK (odometro_en_servicio >= 0),
+    fecha_servicio DATE NOT NULL DEFAULT CURRENT_DATE,
+    realizado_por VARCHAR(20) NOT NULL DEFAULT 'PROPIO' CHECK (realizado_por IN ('PROPIO', 'TALLER')),
+    nombre_taller VARCHAR(120),
+    refacciones_usadas TEXT,
+    costo_refacciones NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
+    costo_mano_obra NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
+    costo_total NUMERIC(10, 2) GENERATED ALWAYS AS (costo_refacciones + costo_mano_obra) STORED,
+    notas TEXT,
+    creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_service_logs_vehicle_date ON service_logs(vehicle_id, service_date DESC);
+CREATE INDEX idx_registros_servicio_vehiculo_fecha ON registros_servicio (vehiculo_id, fecha_servicio DESC);
 
 -- ============================================================================
--- 7. FICHA TÉCNICA DE REFACCIONES Y ESPECIFICACIONES (Cheat-sheet en refaccionaria)
+-- 7. FICHA TÉCNICA DE REFACCIONES Y ESPECIFICACIONES
 -- ============================================================================
-CREATE TABLE vehicle_specs (
+
+CREATE TABLE especificaciones_vehiculo (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    vehicle_id BIGINT NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE,
-    spec_group VARCHAR(60) NOT NULL,            -- Ej: "Fluidos", "Filtros", "Llantas", "Encendido"
-    spec_key VARCHAR(80) NOT NULL,              -- Ej: "Viscosidad aceite motor", "Código filtro aceite", "Presión llantas"
-    spec_value VARCHAR(150) NOT NULL,           -- Ej: "10W-30 Mineral (4.3 L)", "PH3614", "32 PSI"
-    notes VARCHAR(255)
+    vehiculo_id BIGINT NOT NULL REFERENCES vehiculos(id) ON DELETE CASCADE,
+    grupo_especificacion VARCHAR(60) NOT NULL,
+    clave_especificacion VARCHAR(80) NOT NULL,
+    valor_especificacion VARCHAR(150) NOT NULL,
+    notas VARCHAR(255)
 );

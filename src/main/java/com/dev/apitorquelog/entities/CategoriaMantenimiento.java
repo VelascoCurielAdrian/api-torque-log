@@ -1,0 +1,33 @@
+package com.dev.apitorquelog.entities;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
+
+@Entity
+@Table(name = "categorias_mantenimiento")
+@Getter
+@Setter
+public class CategoriaMantenimiento {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Setter(AccessLevel.NONE)
+    private Short id;
+
+    @Column(name = "nombre", nullable = false, unique = true, length = 60)
+    private String nombre;
+
+    @Column(name = "nombre_icono", length = 40)
+    private String nombreIcono;
+
+    protected CategoriaMantenimiento() {
+    }
+
+}
