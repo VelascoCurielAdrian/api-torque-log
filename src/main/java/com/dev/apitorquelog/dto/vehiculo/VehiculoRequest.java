@@ -9,7 +9,6 @@ import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
 public record VehiculoRequest(
-        Long usuarioId,
         @Size(max = 80) String alias,
         @NotBlank @Size(max = 60) String marca,
         @NotBlank @Size(max = 60) String modelo,

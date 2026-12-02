@@ -83,4 +83,10 @@ public class ReglaMantenimiento extends EntidadAuditable {
     protected ReglaMantenimiento() {
     }
 
+    public static ReglaMantenimiento nueva(Vehiculo vehiculo) {
+        ReglaMantenimiento regla = new ReglaMantenimiento();
+        regla.setVehiculo(vehiculo);
+        return regla;
+    }
+
 }

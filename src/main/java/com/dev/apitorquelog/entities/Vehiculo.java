@@ -66,4 +66,10 @@ public class Vehiculo extends EntidadAuditable {
     protected Vehiculo() {
     }
 
+    public static Vehiculo nuevo(Usuario usuario) {
+        Vehiculo vehiculo = new Vehiculo();
+        vehiculo.setUsuario(usuario);
+        return vehiculo;
+    }
+
 }

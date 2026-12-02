@@ -30,4 +30,11 @@ public class CategoriaMantenimiento {
     protected CategoriaMantenimiento() {
     }
 
+    public static CategoriaMantenimiento nueva(String nombre, String nombreIcono) {
+        CategoriaMantenimiento categoria = new CategoriaMantenimiento();
+        categoria.setNombre(nombre);
+        categoria.setNombreIcono(nombreIcono);
+        return categoria;
+    }
+
 }

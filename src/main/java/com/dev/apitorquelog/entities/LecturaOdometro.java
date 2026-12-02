@@ -44,4 +44,13 @@ public class LecturaOdometro extends EntidadConCreacion {
     protected LecturaOdometro() {
     }
 
+    public static LecturaOdometro nueva(Vehiculo vehiculo, Integer lectura, LocalDate registradaEl, String notas) {
+        LecturaOdometro entidad = new LecturaOdometro();
+        entidad.setVehiculo(vehiculo);
+        entidad.setLectura(lectura);
+        entidad.setRegistradaEl(registradaEl);
+        entidad.setNotas(notas);
+        return entidad;
+    }
+
 }

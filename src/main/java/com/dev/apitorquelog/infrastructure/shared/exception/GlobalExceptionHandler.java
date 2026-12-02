@@ -11,6 +11,7 @@ import org.springframework.web.bind.MissingRequestCookieException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import com.dev.apitorquelog.infrastructure.shared.api.ApiError;
 import com.dev.apitorquelog.infrastructure.shared.api.ApiResponse;
@@ -85,6 +86,15 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<ApiError>> handleUnreadableRequest(HttpMessageNotReadableException ex) {
         ApiError error = new ApiError("INVALID_REQUEST", "El cuerpo de la petición no tiene un formato válido");
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(error));
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiResponse<ApiError>> handleResourceNotFound(
+            NoResourceFoundException ex,
+            HttpServletRequest request) {
+        ApiError error = new ApiError("RESOURCE_NOT_FOUND", "No se encontró la ruta solicitada");
+        log.warn("Ruta no encontrada: {}", SecurityUtils.sanitizeLog(request.getRequestURI()));
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error(error));
     }
 
     /**
