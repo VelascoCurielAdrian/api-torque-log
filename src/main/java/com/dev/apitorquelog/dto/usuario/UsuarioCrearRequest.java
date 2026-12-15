@@ -7,5 +7,6 @@ import jakarta.validation.constraints.Size;
 public record UsuarioCrearRequest(
         @NotBlank @Size(max = 120) String nombreCompleto,
         @NotBlank @Email @Size(max = 150) String correo,
-        @NotBlank @Size(min = 8, max = 72) String contrasena) {
+        @NotBlank @Size(min = 8, max = 72) String contrasena,
+        @NotBlank @Size(max = 150) String nombreTaller) {
 }

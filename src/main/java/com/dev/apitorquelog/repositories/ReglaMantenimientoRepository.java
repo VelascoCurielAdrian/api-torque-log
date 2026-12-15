@@ -7,13 +7,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ReglaMantenimientoRepository extends JpaRepository<ReglaMantenimiento, Long> {
 
-    List<ReglaMantenimiento> findAllByVehiculo_Usuario_IdOrderByIdAsc(Long usuarioId);
+    List<ReglaMantenimiento> findAllByVehiculo_Taller_IdOrderByIdAsc(Long tallerId);
 
-    List<ReglaMantenimiento> findAllByVehiculo_IdAndVehiculo_Usuario_IdOrderByIdAsc(
+    List<ReglaMantenimiento> findAllByVehiculo_IdAndVehiculo_Taller_IdOrderByIdAsc(
             Long vehiculoId,
-            Long usuarioId);
+            Long tallerId);
 
-    Optional<ReglaMantenimiento> findByIdAndVehiculo_Usuario_Id(Long id, Long usuarioId);
+    Optional<ReglaMantenimiento> findByIdAndVehiculo_Taller_Id(Long id, Long tallerId);
 
     boolean existsByCategoria_Id(Short categoriaId);
 }

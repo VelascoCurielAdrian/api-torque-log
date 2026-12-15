@@ -7,13 +7,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface LecturaOdometroRepository extends JpaRepository<LecturaOdometro, Long> {
 
-    List<LecturaOdometro> findAllByVehiculo_Usuario_IdOrderByRegistradaElDescIdDesc(Long usuarioId);
+    List<LecturaOdometro> findAllByVehiculo_Taller_IdOrderByRegistradaElDescIdDesc(Long tallerId);
 
-    List<LecturaOdometro> findAllByVehiculo_IdAndVehiculo_Usuario_IdOrderByRegistradaElDescIdDesc(
+    List<LecturaOdometro> findAllByVehiculo_IdAndVehiculo_Taller_IdOrderByRegistradaElDescIdDesc(
             Long vehiculoId,
-            Long usuarioId);
+            Long tallerId);
 
-    Optional<LecturaOdometro> findByIdAndVehiculo_Usuario_Id(Long id, Long usuarioId);
+    Optional<LecturaOdometro> findByIdAndVehiculo_Taller_Id(Long id, Long tallerId);
 
     Optional<LecturaOdometro> findFirstByVehiculo_IdOrderByRegistradaElDescIdDesc(Long vehiculoId);
 }

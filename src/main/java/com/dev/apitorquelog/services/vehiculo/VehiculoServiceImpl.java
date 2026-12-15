@@ -2,12 +2,14 @@ package com.dev.apitorquelog.services.vehiculo;
 
 import com.dev.apitorquelog.dto.vehiculo.VehiculoRequest;
 import com.dev.apitorquelog.dto.vehiculo.VehiculoResponse;
-import com.dev.apitorquelog.entities.Usuario;
+import com.dev.apitorquelog.entities.Cliente;
+import com.dev.apitorquelog.entities.Taller;
 import com.dev.apitorquelog.entities.Vehiculo;
+import com.dev.apitorquelog.exceptions.ClienteNoEncontradoException;
 import com.dev.apitorquelog.exceptions.VehiculoNoEncontradoException;
-import com.dev.apitorquelog.infrastructure.shared.utils.UsuarioSesionUtils;
-import com.dev.apitorquelog.repositories.UsuarioRepository;
+import com.dev.apitorquelog.repositories.ClienteRepository;
 import com.dev.apitorquelog.repositories.VehiculoRepository;
+import com.dev.apitorquelog.services.taller.TallerSesion;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,18 +18,23 @@ import org.springframework.transaction.annotation.Transactional;
 public class VehiculoServiceImpl implements VehiculoService {
 
     private final VehiculoRepository vehiculoRepository;
-    private final UsuarioRepository usuarioRepository;
+    private final ClienteRepository clienteRepository;
+    private final TallerSesion tallerSesion;
 
-    public VehiculoServiceImpl(VehiculoRepository vehiculoRepository, UsuarioRepository usuarioRepository) {
+    public VehiculoServiceImpl(
+            VehiculoRepository vehiculoRepository,
+            ClienteRepository clienteRepository,
+            TallerSesion tallerSesion) {
         this.vehiculoRepository = vehiculoRepository;
-        this.usuarioRepository = usuarioRepository;
+        this.clienteRepository = clienteRepository;
+        this.tallerSesion = tallerSesion;
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<VehiculoResponse> listar(String subject) {
-        Long usuarioId = UsuarioSesionUtils.obtenerUsuarioId(subject);
-        return vehiculoRepository.findAllByUsuario_IdOrderByIdAsc(usuarioId).stream()
+        Taller taller = tallerSesion.obtenerTaller(subject);
+        return vehiculoRepository.findAllByTaller_IdOrderByIdAsc(taller.getId()).stream()
                 .map(this::aRespuesta)
                 .toList();
     }
@@ -35,66 +42,85 @@ public class VehiculoServiceImpl implements VehiculoService {
     @Override
     @Transactional(readOnly = true)
     public VehiculoResponse obtener(Long id, String subject) {
-        return aRespuesta(buscarVehiculoPropio(id, UsuarioSesionUtils.obtenerUsuarioId(subject)));
+        Taller taller = tallerSesion.obtenerTaller(subject);
+        return aRespuesta(buscarVehiculoPropio(id, taller.getId()));
     }
 
     @Override
     @Transactional
     public VehiculoResponse crear(VehiculoRequest solicitud, String subject) {
-        Usuario usuario = usuarioRepository.findById(UsuarioSesionUtils.obtenerUsuarioId(subject))
-                .orElseThrow(UsuarioSesionUtils::sesionSinUsuario);
-        Vehiculo vehiculo = Vehiculo.nuevo(usuario);
-        aplicarCambios(vehiculo, solicitud);
+        Taller taller = tallerSesion.obtenerTaller(subject);
+        Cliente cliente = buscarClientePropio(solicitud.clienteId(), taller.getId());
+        Vehiculo vehiculo = Vehiculo.nuevo(taller, cliente);
+        aplicarCambios(vehiculo, solicitud, cliente);
         return aRespuesta(vehiculoRepository.save(vehiculo));
     }
 
     @Override
     @Transactional
     public VehiculoResponse actualizar(Long id, VehiculoRequest solicitud, String subject) {
-        Vehiculo vehiculo = buscarVehiculoPropio(id, UsuarioSesionUtils.obtenerUsuarioId(subject));
-        aplicarCambios(vehiculo, solicitud);
+        Taller taller = tallerSesion.obtenerTaller(subject);
+        Vehiculo vehiculo = buscarVehiculoPropio(id, taller.getId());
+        Cliente cliente = buscarClientePropio(solicitud.clienteId(), taller.getId());
+        aplicarCambios(vehiculo, solicitud, cliente);
         return aRespuesta(vehiculoRepository.save(vehiculo));
     }
 
     @Override
     @Transactional
     public void eliminar(Long id, String subject) {
-        vehiculoRepository.delete(buscarVehiculoPropio(id, UsuarioSesionUtils.obtenerUsuarioId(subject)));
+        Taller taller = tallerSesion.obtenerTaller(subject);
+        vehiculoRepository.delete(buscarVehiculoPropio(id, taller.getId()));
     }
 
-    private Vehiculo buscarVehiculoPropio(Long id, Long usuarioId) {
-        return vehiculoRepository.findByIdAndUsuario_Id(id, usuarioId)
+    private Vehiculo buscarVehiculoPropio(Long id, Long tallerId) {
+        return vehiculoRepository.findByIdAndTaller_Id(id, tallerId)
                 .orElseThrow(() -> new VehiculoNoEncontradoException(id));
     }
 
-    private void aplicarCambios(Vehiculo vehiculo, VehiculoRequest solicitud) {
-        vehiculo.setAlias(solicitud.alias());
-        vehiculo.setMarca(solicitud.marca());
-        vehiculo.setModelo(solicitud.modelo());
+    private Cliente buscarClientePropio(Long clienteId, Long tallerId) {
+        return clienteRepository.findByIdAndTaller_Id(clienteId, tallerId)
+                .orElseThrow(() -> new ClienteNoEncontradoException(clienteId));
+    }
+
+    private void aplicarCambios(Vehiculo vehiculo, VehiculoRequest solicitud, Cliente cliente) {
+        vehiculo.setCliente(cliente);
+        vehiculo.setNumeroEconomico(solicitud.numeroEconomico());
+        vehiculo.setMarca(solicitud.marca().trim());
+        vehiculo.setModelo(solicitud.modelo().trim());
         vehiculo.setAnio(solicitud.anio());
+        vehiculo.setColor(solicitud.color());
+        vehiculo.setTipoCombustible(solicitud.tipoCombustible());
         vehiculo.setEspecificacionMotor(solicitud.especificacionMotor());
         vehiculo.setTransmision(solicitud.transmision());
+        vehiculo.setTraccion(solicitud.traccion());
         vehiculo.setVin(solicitud.vin());
         vehiculo.setPlaca(solicitud.placa());
         vehiculo.setUnidadOdometro(solicitud.unidadOdometro());
         vehiculo.setOdometroActual(solicitud.odometroActual());
+        vehiculo.setNotasGenerales(solicitud.notasGenerales());
         vehiculo.setActivo(solicitud.activo());
     }
 
     private VehiculoResponse aRespuesta(Vehiculo vehiculo) {
         return new VehiculoResponse(
                 vehiculo.getId(),
-                vehiculo.getUsuario().getId(),
-                vehiculo.getAlias(),
+                vehiculo.getTaller().getId(),
+                vehiculo.getCliente().getId(),
+                vehiculo.getNumeroEconomico(),
                 vehiculo.getMarca(),
                 vehiculo.getModelo(),
                 vehiculo.getAnio(),
+                vehiculo.getColor(),
+                vehiculo.getTipoCombustible(),
                 vehiculo.getEspecificacionMotor(),
                 vehiculo.getTransmision(),
+                vehiculo.getTraccion(),
                 vehiculo.getVin(),
                 vehiculo.getPlaca(),
                 vehiculo.getUnidadOdometro(),
                 vehiculo.getOdometroActual(),
+                vehiculo.getNotasGenerales(),
                 vehiculo.getActivo(),
                 vehiculo.getCreadoEn(),
                 vehiculo.getActualizadoEn());

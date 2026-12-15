@@ -4,16 +4,17 @@ import com.dev.apitorquelog.dto.reglamantenimiento.ReglaMantenimientoRequest;
 import com.dev.apitorquelog.dto.reglamantenimiento.ReglaMantenimientoResponse;
 import com.dev.apitorquelog.entities.CategoriaMantenimiento;
 import com.dev.apitorquelog.entities.ReglaMantenimiento;
+import com.dev.apitorquelog.entities.Taller;
 import com.dev.apitorquelog.entities.Vehiculo;
 import com.dev.apitorquelog.entities.enums.TipoRegla;
 import com.dev.apitorquelog.exceptions.CategoriaMantenimientoNoEncontradaException;
 import com.dev.apitorquelog.exceptions.ReglaMantenimientoNoEncontradaException;
 import com.dev.apitorquelog.exceptions.VehiculoNoEncontradoException;
 import com.dev.apitorquelog.infrastructure.shared.exception.DomainException;
-import com.dev.apitorquelog.infrastructure.shared.utils.UsuarioSesionUtils;
 import com.dev.apitorquelog.repositories.CategoriaMantenimientoRepository;
 import com.dev.apitorquelog.repositories.ReglaMantenimientoRepository;
 import com.dev.apitorquelog.repositories.VehiculoRepository;
+import com.dev.apitorquelog.services.taller.TallerSesion;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,28 +25,31 @@ public class ReglaMantenimientoServiceImpl implements ReglaMantenimientoService 
     private final ReglaMantenimientoRepository reglaRepository;
     private final VehiculoRepository vehiculoRepository;
     private final CategoriaMantenimientoRepository categoriaRepository;
+    private final TallerSesion tallerSesion;
 
     public ReglaMantenimientoServiceImpl(
             ReglaMantenimientoRepository reglaRepository,
             VehiculoRepository vehiculoRepository,
-            CategoriaMantenimientoRepository categoriaRepository) {
+            CategoriaMantenimientoRepository categoriaRepository,
+            TallerSesion tallerSesion) {
         this.reglaRepository = reglaRepository;
         this.vehiculoRepository = vehiculoRepository;
         this.categoriaRepository = categoriaRepository;
+        this.tallerSesion = tallerSesion;
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ReglaMantenimientoResponse> listar(Long vehiculoId, String subject) {
-        Long usuarioId = UsuarioSesionUtils.obtenerUsuarioId(subject);
+        Long tallerId = tallerSesion.obtenerTaller(subject).getId();
         List<ReglaMantenimiento> reglas;
         if (vehiculoId == null) {
-            reglas = reglaRepository.findAllByVehiculo_Usuario_IdOrderByIdAsc(usuarioId);
+            reglas = reglaRepository.findAllByVehiculo_Taller_IdOrderByIdAsc(tallerId);
         } else {
-            buscarVehiculoPropio(vehiculoId, usuarioId);
-            reglas = reglaRepository.findAllByVehiculo_IdAndVehiculo_Usuario_IdOrderByIdAsc(
+            buscarVehiculoPropio(vehiculoId, tallerId);
+            reglas = reglaRepository.findAllByVehiculo_IdAndVehiculo_Taller_IdOrderByIdAsc(
                     vehiculoId,
-                    usuarioId);
+                    tallerId);
         }
         return reglas.stream().map(this::aRespuesta).toList();
     }
@@ -53,15 +57,16 @@ public class ReglaMantenimientoServiceImpl implements ReglaMantenimientoService 
     @Override
     @Transactional(readOnly = true)
     public ReglaMantenimientoResponse obtener(Long id, String subject) {
-        return aRespuesta(buscarReglaPropia(id, UsuarioSesionUtils.obtenerUsuarioId(subject)));
+        Long tallerId = tallerSesion.obtenerTaller(subject).getId();
+        return aRespuesta(buscarReglaPropia(id, tallerId));
     }
 
     @Override
     @Transactional
     public ReglaMantenimientoResponse crear(ReglaMantenimientoRequest solicitud, String subject) {
         validarTipoRegla(solicitud);
-        Long usuarioId = UsuarioSesionUtils.obtenerUsuarioId(subject);
-        Vehiculo vehiculo = buscarVehiculoPropio(solicitud.vehiculoId(), usuarioId);
+        Long tallerId = tallerSesion.obtenerTaller(subject).getId();
+        Vehiculo vehiculo = buscarVehiculoPropio(solicitud.vehiculoId(), tallerId);
         ReglaMantenimiento regla = ReglaMantenimiento.nueva(vehiculo);
         aplicarCambios(regla, solicitud, vehiculo);
         return aRespuesta(reglaRepository.save(regla));
@@ -71,9 +76,9 @@ public class ReglaMantenimientoServiceImpl implements ReglaMantenimientoService 
     @Transactional
     public ReglaMantenimientoResponse actualizar(Long id, ReglaMantenimientoRequest solicitud, String subject) {
         validarTipoRegla(solicitud);
-        Long usuarioId = UsuarioSesionUtils.obtenerUsuarioId(subject);
-        ReglaMantenimiento regla = buscarReglaPropia(id, usuarioId);
-        Vehiculo vehiculo = buscarVehiculoPropio(solicitud.vehiculoId(), usuarioId);
+        Long tallerId = tallerSesion.obtenerTaller(subject).getId();
+        ReglaMantenimiento regla = buscarReglaPropia(id, tallerId);
+        Vehiculo vehiculo = buscarVehiculoPropio(solicitud.vehiculoId(), tallerId);
         aplicarCambios(regla, solicitud, vehiculo);
         return aRespuesta(reglaRepository.save(regla));
     }
@@ -81,7 +86,8 @@ public class ReglaMantenimientoServiceImpl implements ReglaMantenimientoService 
     @Override
     @Transactional
     public void eliminar(Long id, String subject) {
-        reglaRepository.delete(buscarReglaPropia(id, UsuarioSesionUtils.obtenerUsuarioId(subject)));
+        Long tallerId = tallerSesion.obtenerTaller(subject).getId();
+        reglaRepository.delete(buscarReglaPropia(id, tallerId));
     }
 
     private void validarTipoRegla(ReglaMantenimientoRequest solicitud) {
@@ -97,13 +103,13 @@ public class ReglaMantenimientoServiceImpl implements ReglaMantenimientoService 
         }
     }
 
-    private ReglaMantenimiento buscarReglaPropia(Long id, Long usuarioId) {
-        return reglaRepository.findByIdAndVehiculo_Usuario_Id(id, usuarioId)
+    private ReglaMantenimiento buscarReglaPropia(Long id, Long tallerId) {
+        return reglaRepository.findByIdAndVehiculo_Taller_Id(id, tallerId)
                 .orElseThrow(() -> new ReglaMantenimientoNoEncontradaException(id));
     }
 
-    private Vehiculo buscarVehiculoPropio(Long id, Long usuarioId) {
-        return vehiculoRepository.findByIdAndUsuario_Id(id, usuarioId)
+    private Vehiculo buscarVehiculoPropio(Long id, Long tallerId) {
+        return vehiculoRepository.findByIdAndTaller_Id(id, tallerId)
                 .orElseThrow(() -> new VehiculoNoEncontradoException(id));
     }
 

@@ -19,6 +19,8 @@ import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "reglas_mantenimiento")
@@ -46,7 +48,8 @@ public class ReglaMantenimiento extends EntidadAuditable {
     private String descripcion;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "tipo_regla", nullable = false, length = 15)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(name = "tipo_regla", nullable = false)
     private TipoRegla tipoRegla = TipoRegla.RECURRENTE;
 
     @Column(name = "intervalo_distancia")
@@ -74,7 +77,8 @@ public class ReglaMantenimiento extends EntidadAuditable {
     private LocalDate fechaObjetivo;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "prioridad", nullable = false, length = 15)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(name = "prioridad", nullable = false)
     private Prioridad prioridad = Prioridad.NORMAL;
 
     @Column(name = "activo", nullable = false)

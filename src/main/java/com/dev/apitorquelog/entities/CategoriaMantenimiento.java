@@ -24,15 +24,19 @@ public class CategoriaMantenimiento {
     @Column(name = "nombre", nullable = false, unique = true, length = 60)
     private String nombre;
 
+    @Column(name = "descripcion", length = 180)
+    private String descripcion;
+
     @Column(name = "nombre_icono", length = 40)
     private String nombreIcono;
 
     protected CategoriaMantenimiento() {
     }
 
-    public static CategoriaMantenimiento nueva(String nombre, String nombreIcono) {
+    public static CategoriaMantenimiento nueva(String nombre, String descripcion, String nombreIcono) {
         CategoriaMantenimiento categoria = new CategoriaMantenimiento();
         categoria.setNombre(nombre);
+        categoria.setDescripcion(descripcion);
         categoria.setNombreIcono(nombreIcono);
         return categoria;
     }

@@ -7,7 +7,6 @@ import com.dev.apitorquelog.exceptions.CategoriaMantenimientoNoEncontradaExcepti
 import com.dev.apitorquelog.infrastructure.shared.exception.DomainException;
 import com.dev.apitorquelog.repositories.CategoriaMantenimientoRepository;
 import com.dev.apitorquelog.repositories.ReglaMantenimientoRepository;
-import com.dev.apitorquelog.repositories.RegistroServicioRepository;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -18,15 +17,12 @@ public class CategoriaMantenimientoServiceImpl implements CategoriaMantenimiento
 
     private final CategoriaMantenimientoRepository categoriaRepository;
     private final ReglaMantenimientoRepository reglaRepository;
-    private final RegistroServicioRepository registroServicioRepository;
 
     public CategoriaMantenimientoServiceImpl(
             CategoriaMantenimientoRepository categoriaRepository,
-            ReglaMantenimientoRepository reglaRepository,
-            RegistroServicioRepository registroServicioRepository) {
+            ReglaMantenimientoRepository reglaRepository) {
         this.categoriaRepository = categoriaRepository;
         this.reglaRepository = reglaRepository;
-        this.registroServicioRepository = registroServicioRepository;
     }
 
     @Override
@@ -50,7 +46,10 @@ public class CategoriaMantenimientoServiceImpl implements CategoriaMantenimiento
         if (categoriaRepository.existsByNombre(nombre)) {
             throw categoriaDuplicada(nombre);
         }
-        CategoriaMantenimiento categoria = CategoriaMantenimiento.nueva(nombre, solicitud.nombreIcono());
+        CategoriaMantenimiento categoria = CategoriaMantenimiento.nueva(
+                nombre,
+                solicitud.descripcion(),
+                solicitud.nombreIcono());
         return aRespuesta(categoriaRepository.save(categoria));
     }
 
@@ -63,6 +62,7 @@ public class CategoriaMantenimientoServiceImpl implements CategoriaMantenimiento
             throw categoriaDuplicada(nombre);
         }
         categoria.setNombre(nombre);
+        categoria.setDescripcion(solicitud.descripcion());
         categoria.setNombreIcono(solicitud.nombreIcono());
         return aRespuesta(categoriaRepository.save(categoria));
     }
@@ -71,11 +71,11 @@ public class CategoriaMantenimientoServiceImpl implements CategoriaMantenimiento
     @Transactional
     public void eliminar(Short id) {
         CategoriaMantenimiento categoria = buscarCategoria(id);
-        if (reglaRepository.existsByCategoria_Id(id) || registroServicioRepository.existsByCategoria_Id(id)) {
+        if (reglaRepository.existsByCategoria_Id(id)) {
             throw new DomainException(
                     "MAINTENANCE_CATEGORY_IN_USE",
                     "No se puede eliminar una categoría que está en uso",
-                    "La categoría con ID " + id + " está asociada a reglas o registros de servicio",
+                    "La categoría con ID " + id + " está asociada a reglas de mantenimiento",
                     HttpStatus.CONFLICT);
         }
         categoriaRepository.delete(categoria);
@@ -98,6 +98,7 @@ public class CategoriaMantenimientoServiceImpl implements CategoriaMantenimiento
         return new CategoriaMantenimientoResponse(
                 categoria.getId(),
                 categoria.getNombre(),
+                categoria.getDescripcion(),
                 categoria.getNombreIcono());
     }
 }

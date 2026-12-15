@@ -4,8 +4,11 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 
 import com.dev.apitorquelog.entities.base.EntidadConCreacion;
+import com.dev.apitorquelog.entities.enums.OrigenLectura;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -34,6 +37,10 @@ public class LecturaOdometro extends EntidadConCreacion {
 
     @Column(name = "lectura", nullable = false)
     private Integer lectura;
+
+    @Column(name = "origen", nullable = false, length = 25)
+    @Enumerated(EnumType.STRING)
+    private OrigenLectura origen = OrigenLectura.AJUSTE_MANUAL;
 
     @Column(name = "registrada_el", nullable = false)
     private LocalDate registradaEl = LocalDate.now(ZoneId.systemDefault());

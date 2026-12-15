@@ -7,7 +7,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface VehiculoRepository extends JpaRepository<Vehiculo, Long> {
 
-    List<Vehiculo> findAllByUsuario_IdOrderByIdAsc(Long usuarioId);
+    List<Vehiculo> findAllByTaller_IdOrderByIdAsc(Long tallerId);
 
-    Optional<Vehiculo> findByIdAndUsuario_Id(Long id, Long usuarioId);
+    Optional<Vehiculo> findByIdAndTaller_Id(Long id, Long tallerId);
+
+    boolean existsByCliente_Id(Long clienteId);
 }

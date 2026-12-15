@@ -43,3 +43,25 @@ ISO-8601 y su valor predeterminado es `PT15M`. El valor del archivo de ejemplo
 es solo para desarrollo local.
 
 Las pruebas usan una base H2 aislada mediante el perfil `test`.
+
+## Docker
+
+Docker ejecuta únicamente PostgreSQL para desarrollo local; Spring Boot se
+ejecuta directamente con Maven:
+
+```bash
+docker compose up -d
+./mvnw spring-boot:run
+```
+
+Compose expone PostgreSQL en `localhost:5432`, crea la base `torque_log` y
+ejecuta `negocio.sql` al crear por primera vez el volumen. Las credenciales
+predeterminadas coinciden con `.env.example`. Para modificarlas, crea un
+archivo `.env` basado en `.env.example`.
+
+Para reiniciar desde un esquema limpio:
+
+```bash
+docker compose down -v
+docker compose up -d
+```
