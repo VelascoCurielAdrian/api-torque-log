@@ -170,6 +170,7 @@ public class AuthServiceImpl implements AuthService {
         return new UsuarioResponse(
                 usuario.getId(),
                 usuario.getTaller() != null ? usuario.getTaller().getId() : null,
+                usuario.getRol().getCodigo(),
                 usuario.getNombreCompleto(),
                 usuario.getCorreo(),
                 usuario.getCreadoEn(),
