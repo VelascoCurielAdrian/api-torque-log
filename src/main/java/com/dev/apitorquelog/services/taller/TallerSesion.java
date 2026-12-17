@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 /**
  * Resuelve el taller al que pertenece el usuario autenticado a partir del subject del JWT.
  * Todas las operaciones de negocio sobre clientes, vehículos, lecturas y reglas se acotan a este taller.
+ * Las cuentas desactivadas no pueden operar aunque su token todavía sea vigente.
  */
 @Component
 public class TallerSesion {
@@ -24,6 +25,9 @@ public class TallerSesion {
     public Taller obtenerTaller(String subject) {
         Usuario usuario = usuarioRepository.findById(UsuarioSesionUtils.obtenerUsuarioId(subject))
                 .orElseThrow(UsuarioSesionUtils::sesionSinUsuario);
+        if (!Boolean.TRUE.equals(usuario.getActivo())) {
+            throw UsuarioSesionUtils.sesionSinUsuario();
+        }
         if (usuario.getTaller() == null) {
             throw new DomainException(
                     "TALLER_NOT_ASSIGNED",

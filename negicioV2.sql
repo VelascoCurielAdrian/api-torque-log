@@ -126,8 +126,7 @@ CREATE TRIGGER trg_mecanicos_actualizado
 CREATE TABLE clientes (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     taller_id BIGINT NOT NULL REFERENCES talleres(id) ON DELETE CASCADE,
-    tipo_cliente VARCHAR(15) NOT NULL DEFAULT 'PARTICULAR'
-        CHECK (tipo_cliente IN ('PARTICULAR', 'EMPRESA')),
+    tipo_cliente VARCHAR(15) NOT NULL DEFAULT 'PARTICULAR' CHECK (tipo_cliente IN ('PARTICULAR', 'EMPRESA')),
     nombre_completo VARCHAR(150) NOT NULL,      -- Nombre del dueño o contacto principal
     nombre_empresa VARCHAR(150),
     identificacion_fiscal VARCHAR(30),          -- Datos para facturación
@@ -162,17 +161,14 @@ CREATE TABLE vehiculos (
     modelo VARCHAR(60) NOT NULL,                -- Ejemplo: Ranger, NP300, Hilux
     anio SMALLINT NOT NULL CHECK (anio BETWEEN 1900 AND 2100),
     color VARCHAR(40),
-    tipo_combustible VARCHAR(20) NOT NULL DEFAULT 'GASOLINA'
-        CHECK (tipo_combustible IN ('GASOLINA', 'DIESEL', 'HIBRIDO', 'ELECTRICO', 'GAS_LP')),
+    tipo_combustible VARCHAR(20) NOT NULL DEFAULT 'GASOLINA' CHECK (tipo_combustible IN ('GASOLINA', 'DIESEL', 'HIBRIDO', 'ELECTRICO', 'GAS_LP')),
     especificacion_motor VARCHAR(100),          -- Ejemplo: "2.3 L 4 cilindros Duratec"
     transmision VARCHAR(40),                    -- Ejemplo: "Automática 6 vel", "Estándar 5 vel"
     traccion VARCHAR(20),                       -- Ejemplo: "FWD", "RWD", "4x4", "AWD"
     vin VARCHAR(30),                            -- Número de serie / chasis
     placa VARCHAR(20),
-    unidad_odometro VARCHAR(5) NOT NULL DEFAULT 'km'
-        CHECK (unidad_odometro IN ('km', 'mi')),
-    odometro_actual INTEGER NOT NULL DEFAULT 0
-        CHECK (odometro_actual >= 0),
+    unidad_odometro VARCHAR(5) NOT NULL DEFAULT 'km' CHECK (unidad_odometro IN ('km', 'mi')),
+    odometro_actual INTEGER NOT NULL DEFAULT 0 CHECK (odometro_actual >= 0),
     notas_generales TEXT,                       -- Ejemplo: "Birlo de seguridad en guantera"
     activo BOOLEAN NOT NULL DEFAULT TRUE,
     creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),

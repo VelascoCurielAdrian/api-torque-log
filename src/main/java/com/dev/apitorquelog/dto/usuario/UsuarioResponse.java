@@ -4,10 +4,11 @@ import java.time.Instant;
 
 public record UsuarioResponse(
         Long id,
-        Long tallerId,
+        String tallerNombre,
         String rol,
         String nombreCompleto,
         String correo,
+        Boolean activo,
         Instant creadoEn,
         Instant actualizadoEn) {
 }

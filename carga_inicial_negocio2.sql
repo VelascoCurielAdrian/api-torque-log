@@ -29,22 +29,42 @@ VALUES
 ON CONFLICT (nombre) DO NOTHING;
 
 -- ============================================================================
--- USUARIO DE DESARROLLO (SUPER ADMIN SIN TALLER, ALCANCE GLOBAL)
+-- TALLER INICIAL
+-- ============================================================================
+
+INSERT INTO talleres (nombre_comercial)
+SELECT 'El Chicarcas'
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM talleres
+    WHERE LOWER(BTRIM(nombre_comercial)) = LOWER('El Chicarcas')
+);
+
+-- ============================================================================
+-- USUARIO DE DESARROLLO (SUPER ADMIN ASOCIADO AL TALLER INICIAL)
 -- Contraseña de desarrollo: 123 (BCrypt costo 12, igual que PasswordConfig)
 -- Cambiar antes de usar en cualquier entorno compartido.
 -- ============================================================================
 
+WITH taller_inicial AS (
+    SELECT id
+    FROM talleres
+    WHERE LOWER(BTRIM(nombre_comercial)) = LOWER('El Chicarcas')
+    ORDER BY id
+    LIMIT 1
+)
 INSERT INTO usuarios (taller_id, rol, nombre_completo, correo, telefono, hash_contrasena, activo)
-VALUES (
-    NULL,
+SELECT
+    id,
     'super_admin',
     'Adrian Velasco Curiel',
     'adrian.velascocuriel2502@gmail.com',
     NULL,
     '$2b$12$sZ.hEErnglm4vUjj9QrpEu7wA6BOZAbMJQu1l9G3Lsfb5ZnfBtMWu',
     TRUE
-)
-ON CONFLICT (correo) DO NOTHING;
+FROM taller_inicial
+ON CONFLICT (correo) DO UPDATE
+SET taller_id = EXCLUDED.taller_id;
 
 COMMIT;
 

@@ -39,6 +39,7 @@ public class AuthServiceImpl implements AuthService {
     static final String TIPO_ACCESO = "access";
     static final String TIPO_REFRESCO = "refresh";
     private static final String EMISOR = "api-torque-log";
+    private static final String CLAIM_TALLER_ID = "taller_id";
 
     private final UsuarioRepository usuarioRepository;
     private final TallerRepository tallerRepository;
@@ -94,6 +95,7 @@ public class AuthServiceImpl implements AuthService {
     @Transactional(readOnly = true)
     public ResultadoAutenticacion iniciarSesion(InicioSesionRequest solicitud) {
         Usuario usuario = usuarioRepository.findByCorreoIgnoreCase(normalizarCorreo(solicitud.correo()))
+                .filter(cuenta -> Boolean.TRUE.equals(cuenta.getActivo()))
                 .filter(cuenta -> passwordEncoder.matches(solicitud.contrasena(), cuenta.getHashContrasena()))
                 .orElseThrow(CredencialesInvalidasException::new);
         return emitirSesion(usuario);
@@ -152,27 +154,30 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private String firmar(Usuario usuario, Instant ahora, Duration vigencia, String tipo) {
-        JwtClaimsSet claims = JwtClaimsSet.builder()
+        JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
                 .issuer(EMISOR)
                 .issuedAt(ahora)
                 .expiresAt(ahora.plus(vigencia))
                 .subject(usuario.getId().toString())
                 .id(UUID.randomUUID().toString())
                 .claim("correo", usuario.getCorreo())
-                .claim(CLAIM_TIPO, tipo)
-                .build();
+                .claim(CLAIM_TIPO, tipo);
+        if (usuario.getTaller() != null) {
+            claims.claim(CLAIM_TALLER_ID, usuario.getTaller().getId());
+        }
         return jwtEncoder.encode(JwtEncoderParameters.from(
                 JwsHeader.with(MacAlgorithm.HS256).build(),
-                claims)).getTokenValue();
+                claims.build())).getTokenValue();
     }
 
     private UsuarioResponse aRespuestaUsuario(Usuario usuario) {
         return new UsuarioResponse(
                 usuario.getId(),
-                usuario.getTaller() != null ? usuario.getTaller().getId() : null,
+                usuario.getTaller() != null ? usuario.getTaller().getNombreComercial() : null,
                 usuario.getRol().getCodigo(),
                 usuario.getNombreCompleto(),
                 usuario.getCorreo(),
+                usuario.getActivo(),
                 usuario.getCreadoEn(),
                 usuario.getActualizadoEn());
     }
