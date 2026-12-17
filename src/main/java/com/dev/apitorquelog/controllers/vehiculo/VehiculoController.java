@@ -3,6 +3,8 @@ package com.dev.apitorquelog.controllers.vehiculo;
 import com.dev.apitorquelog.dto.vehiculo.VehiculoRequest;
 import com.dev.apitorquelog.dto.vehiculo.VehiculoResponse;
 import com.dev.apitorquelog.infrastructure.shared.api.ApiResponse;
+import com.dev.apitorquelog.infrastructure.shared.pagination.Pagina;
+import com.dev.apitorquelog.infrastructure.shared.pagination.PaginacionRequest;
 import com.dev.apitorquelog.services.vehiculo.VehiculoService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -30,8 +32,13 @@ public class VehiculoController {
     }
 
     @GetMapping
-    public ResponseEntity<ApiResponse<List<VehiculoResponse>>> listar(
+    public ResponseEntity<ApiResponse<?>> listar(
+            @Valid PaginacionRequest paginacion,
             @AuthenticationPrincipal Jwt jwt) {
+        if (paginacion.solicitaPaginacion()) {
+            Pagina<VehiculoResponse> pagina = vehiculoService.listarPaginado(paginacion, jwt.getSubject());
+            return ResponseEntity.ok(ApiResponse.paginado(pagina.content(), pagina.content().size(), pagina.paginacion()));
+        }
         List<VehiculoResponse> vehiculos = vehiculoService.listar(jwt.getSubject());
         return ResponseEntity.ok(ApiResponse.success(vehiculos, vehiculos.size()));
     }

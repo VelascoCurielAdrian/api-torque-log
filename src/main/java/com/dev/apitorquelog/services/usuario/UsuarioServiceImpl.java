@@ -10,11 +10,18 @@ import com.dev.apitorquelog.exceptions.CorreoYaRegistradoException;
 import com.dev.apitorquelog.exceptions.UsuarioNoAutorizadoException;
 import com.dev.apitorquelog.exceptions.UsuarioNoEncontradoException;
 import com.dev.apitorquelog.infrastructure.shared.exception.DomainException;
+import com.dev.apitorquelog.infrastructure.shared.pagination.Especificaciones;
+import com.dev.apitorquelog.infrastructure.shared.pagination.Pagina;
+import com.dev.apitorquelog.infrastructure.shared.pagination.PaginacionRequest;
 import com.dev.apitorquelog.infrastructure.shared.utils.UsuarioSesionUtils;
 import com.dev.apitorquelog.repositories.UsuarioRepository;
 import com.dev.apitorquelog.services.taller.TallerSesion;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -24,6 +31,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class UsuarioServiceImpl implements UsuarioService {
 
     private static final List<RolUsuario> ROLES_ADMINISTRATIVOS = List.of(RolUsuario.ADMIN, RolUsuario.SUPER_ADMIN);
+    private static final Set<String> CAMPOS_ORDENABLES = Set.of(
+            "id", "nombreCompleto", "correo", "rol", "activo", "creadoEn", "ultimoAccesoEn");
 
     private final UsuarioRepository usuarioRepository;
     private final TallerSesion tallerSesion;
@@ -45,6 +54,17 @@ public class UsuarioServiceImpl implements UsuarioService {
         return usuarioRepository.findAllByTaller_IdOrderByNombreCompletoAsc(taller.getId()).stream()
                 .map(this::aRespuesta)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Pagina<UsuarioResponse> listarPaginado(PaginacionRequest paginacion, String subject) {
+        Taller taller = autorizarAdministrador(subject);
+        Specification<Usuario> filtro = Specification.allOf(
+                Especificaciones.delTaller(taller.getId()),
+                Especificaciones.contieneTexto(paginacion.textoBusqueda(), "nombreCompleto", "correo"));
+        Pageable pageable = paginacion.aPageable(CAMPOS_ORDENABLES, Sort.by("nombreCompleto"));
+        return Pagina.de(usuarioRepository.findAll(filtro, pageable), this::aRespuesta);
     }
 
     @Override

@@ -7,15 +7,25 @@ import com.dev.apitorquelog.entities.Taller;
 import com.dev.apitorquelog.entities.Vehiculo;
 import com.dev.apitorquelog.exceptions.ClienteNoEncontradoException;
 import com.dev.apitorquelog.exceptions.VehiculoNoEncontradoException;
+import com.dev.apitorquelog.infrastructure.shared.pagination.Especificaciones;
+import com.dev.apitorquelog.infrastructure.shared.pagination.Pagina;
+import com.dev.apitorquelog.infrastructure.shared.pagination.PaginacionRequest;
 import com.dev.apitorquelog.repositories.ClienteRepository;
 import com.dev.apitorquelog.repositories.VehiculoRepository;
 import com.dev.apitorquelog.services.taller.TallerSesion;
 import java.util.List;
+import java.util.Set;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class VehiculoServiceImpl implements VehiculoService {
+
+    private static final Set<String> CAMPOS_ORDENABLES = Set.of(
+            "id", "marca", "modelo", "anio", "placa", "numeroEconomico", "activo", "creadoEn");
 
     private final VehiculoRepository vehiculoRepository;
     private final ClienteRepository clienteRepository;
@@ -37,6 +47,19 @@ public class VehiculoServiceImpl implements VehiculoService {
         return vehiculoRepository.findAllByTaller_IdOrderByIdAsc(taller.getId()).stream()
                 .map(this::aRespuesta)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Pagina<VehiculoResponse> listarPaginado(PaginacionRequest paginacion, String subject) {
+        Taller taller = tallerSesion.obtenerTaller(subject);
+        Specification<Vehiculo> filtro = Specification.allOf(
+                Especificaciones.delTaller(taller.getId()),
+                Especificaciones.contieneTexto(
+                        paginacion.textoBusqueda(),
+                        "marca", "modelo", "placa", "vin", "numeroEconomico"));
+        Pageable pageable = paginacion.aPageable(CAMPOS_ORDENABLES, Sort.by("id"));
+        return Pagina.de(vehiculoRepository.findAll(filtro, pageable), this::aRespuesta);
     }
 
     @Override

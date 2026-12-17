@@ -3,6 +3,8 @@ package com.dev.apitorquelog.controllers.cliente;
 import com.dev.apitorquelog.dto.cliente.ClienteRequest;
 import com.dev.apitorquelog.dto.cliente.ClienteResponse;
 import com.dev.apitorquelog.infrastructure.shared.api.ApiResponse;
+import com.dev.apitorquelog.infrastructure.shared.pagination.Pagina;
+import com.dev.apitorquelog.infrastructure.shared.pagination.PaginacionRequest;
 import com.dev.apitorquelog.services.cliente.ClienteService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -30,8 +32,13 @@ public class ClienteController {
     }
 
     @GetMapping
-    public ResponseEntity<ApiResponse<List<ClienteResponse>>> listar(
+    public ResponseEntity<ApiResponse<?>> listar(
+            @Valid PaginacionRequest paginacion,
             @AuthenticationPrincipal Jwt jwt) {
+        if (paginacion.solicitaPaginacion()) {
+            Pagina<ClienteResponse> pagina = clienteService.listarPaginado(paginacion, jwt.getSubject());
+            return ResponseEntity.ok(ApiResponse.paginado(pagina.content(), pagina.content().size(), pagina.paginacion()));
+        }
         List<ClienteResponse> clientes = clienteService.listar(jwt.getSubject());
         return ResponseEntity.ok(ApiResponse.success(clientes, clientes.size()));
     }

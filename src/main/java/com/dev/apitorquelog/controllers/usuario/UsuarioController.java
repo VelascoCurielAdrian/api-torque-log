@@ -4,6 +4,8 @@ import com.dev.apitorquelog.dto.usuario.UsuarioActualizarRequest;
 import com.dev.apitorquelog.dto.usuario.UsuarioAltaRequest;
 import com.dev.apitorquelog.dto.usuario.UsuarioResponse;
 import com.dev.apitorquelog.infrastructure.shared.api.ApiResponse;
+import com.dev.apitorquelog.infrastructure.shared.pagination.Pagina;
+import com.dev.apitorquelog.infrastructure.shared.pagination.PaginacionRequest;
 import com.dev.apitorquelog.services.usuario.UsuarioService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -31,8 +33,13 @@ public class UsuarioController {
     }
 
     @GetMapping
-    public ResponseEntity<ApiResponse<List<UsuarioResponse>>> listar(
+    public ResponseEntity<ApiResponse<?>> listar(
+            @Valid PaginacionRequest paginacion,
             @AuthenticationPrincipal Jwt jwt) {
+        if (paginacion.solicitaPaginacion()) {
+            Pagina<UsuarioResponse> pagina = usuarioService.listarPaginado(paginacion, jwt.getSubject());
+            return ResponseEntity.ok(ApiResponse.paginado(pagina.content(), pagina.content().size(), pagina.paginacion()));
+        }
         List<UsuarioResponse> usuarios = usuarioService.listar(jwt.getSubject());
         return ResponseEntity.ok(ApiResponse.success(usuarios, usuarios.size()));
     }

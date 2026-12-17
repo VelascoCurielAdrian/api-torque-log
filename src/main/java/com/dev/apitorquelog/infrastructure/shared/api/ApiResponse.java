@@ -1,4 +1,6 @@
 package com.dev.apitorquelog.infrastructure.shared.api;
+
+import com.dev.apitorquelog.infrastructure.shared.pagination.Paginacion;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 /**
@@ -31,6 +33,19 @@ public record ApiResponse<T>(
     }
 
     /**
+     * Construye una respuesta exitosa de un listado paginado, incluyendo {@code meta.paginacion}.
+     *
+     * @param <T> el tipo de los datos de respuesta
+     * @param data elementos de la página actual
+     * @param count número de elementos de la página actual
+     * @param paginacion metadatos de la página
+     * @return instancia de {@link ApiResponse} con paginación
+     */
+    public static <T> ApiResponse<T> paginado(T data, int count, Paginacion paginacion) {
+        return new ApiResponse<>(Meta.paginado(count, paginacion), data, null);
+    }
+
+    /**
      * Construye una respuesta fallida incluyendo los metadatos de error.
      *
      * @param <T> el tipo de los datos de respuesta (generalmente Void o T)
@@ -41,4 +56,3 @@ public record ApiResponse<T>(
         return new ApiResponse<>(Meta.error(), null, error);
     }
 }
-

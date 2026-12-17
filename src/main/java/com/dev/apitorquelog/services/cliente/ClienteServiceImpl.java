@@ -6,16 +6,26 @@ import com.dev.apitorquelog.entities.Cliente;
 import com.dev.apitorquelog.entities.Taller;
 import com.dev.apitorquelog.exceptions.ClienteNoEncontradoException;
 import com.dev.apitorquelog.infrastructure.shared.exception.DomainException;
+import com.dev.apitorquelog.infrastructure.shared.pagination.Especificaciones;
+import com.dev.apitorquelog.infrastructure.shared.pagination.Pagina;
+import com.dev.apitorquelog.infrastructure.shared.pagination.PaginacionRequest;
 import com.dev.apitorquelog.repositories.ClienteRepository;
 import com.dev.apitorquelog.repositories.VehiculoRepository;
 import com.dev.apitorquelog.services.taller.TallerSesion;
 import java.util.List;
+import java.util.Set;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ClienteServiceImpl implements ClienteService {
+
+    private static final Set<String> CAMPOS_ORDENABLES = Set.of(
+            "id", "nombreCompleto", "nombreEmpresa", "correo", "telefonoPrincipal", "activo", "creadoEn");
 
     private final ClienteRepository clienteRepository;
     private final VehiculoRepository vehiculoRepository;
@@ -37,6 +47,19 @@ public class ClienteServiceImpl implements ClienteService {
         return clienteRepository.findAllByTaller_IdOrderByNombreCompletoAsc(taller.getId()).stream()
                 .map(this::aRespuesta)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Pagina<ClienteResponse> listarPaginado(PaginacionRequest paginacion, String subject) {
+        Taller taller = tallerSesion.obtenerTaller(subject);
+        Specification<Cliente> filtro = Specification.allOf(
+                Especificaciones.delTaller(taller.getId()),
+                Especificaciones.contieneTexto(
+                        paginacion.textoBusqueda(),
+                        "nombreCompleto", "nombreEmpresa", "correo", "telefonoPrincipal", "identificacionFiscal"));
+        Pageable pageable = paginacion.aPageable(CAMPOS_ORDENABLES, Sort.by("nombreCompleto"));
+        return Pagina.de(clienteRepository.findAll(filtro, pageable), this::aRespuesta);
     }
 
     @Override

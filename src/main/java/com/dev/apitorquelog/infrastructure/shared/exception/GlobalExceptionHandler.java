@@ -6,8 +6,10 @@ import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.BindException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestCookieException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -78,6 +80,53 @@ public class GlobalExceptionHandler {
         ApiError error = new ApiError("VALIDATION_ERROR", "Datos de entrada inválidos", details);
 
         log.warn("Error de validación en la ruta {}: {}", SecurityUtils.sanitizeLog(request.getRequestURI()), details);
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(error));
+    }
+
+    /**
+     * Gestiona los errores de validación de parámetros de consulta enlazados a objetos
+     * (por ejemplo, {@code page}, {@code size} o {@code sort} de los listados).
+     *
+     * @param ex la excepción de enlace que contiene los errores de validación
+     * @param request la petición HTTP que originó el error
+     * @return la respuesta estructurada con el desglose de los parámetros inválidos
+     */
+    @ExceptionHandler(BindException.class)
+    public ResponseEntity<ApiResponse<ApiError>> handleBindException(BindException ex, HttpServletRequest request) {
+        List<Map<String, String>> details = ex.getBindingResult().getFieldErrors().stream()
+                .map(fieldError -> {
+                    Map<String, String> detail = new HashMap<>();
+                    detail.put("field", fieldError.getField());
+                    detail.put("error", fieldError.getDefaultMessage());
+                    return detail;
+                })
+                .toList();
+
+        ApiError error = new ApiError("VALIDATION_ERROR", "Parámetros de consulta inválidos", details);
+
+        log.warn("Parámetros inválidos en la ruta {}: {}", SecurityUtils.sanitizeLog(request.getRequestURI()), details);
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(error));
+    }
+
+    /**
+     * Gestiona los parámetros de consulta con un tipo incorrecto (por ejemplo, {@code page=abc}).
+     *
+     * @param ex la excepción producida al convertir el valor del parámetro
+     * @param request la petición HTTP que originó el error
+     * @return la respuesta estructurada indicando el parámetro inválido
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiResponse<ApiError>> handleTypeMismatch(
+            MethodArgumentTypeMismatchException ex,
+            HttpServletRequest request) {
+        ApiError error = new ApiError(
+                "VALIDATION_ERROR",
+                "Parámetros de consulta inválidos",
+                List.of(Map.of("field", ex.getName(), "error", "valor con formato inválido")));
+
+        log.warn("Parámetro con tipo inválido en la ruta {}: {}", SecurityUtils.sanitizeLog(request.getRequestURI()), ex.getName());
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(error));
     }
